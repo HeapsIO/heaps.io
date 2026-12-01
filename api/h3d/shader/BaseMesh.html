@@ -34,6 +34,13 @@
 	@range(0, 10) @param var specularAmount:Float;
 	@param var specularColor:Vec3;
 	@const var IS_STATIC:Bool = false;
+	function transformNormal(n:Vec3, m:Mat4):Vec3 {
+		var axisX = vec3(m[0].x, m[1].x, m[2].x);
+		var axisY = vec3(m[0].y, m[1].y, m[2].y);
+		var axisZ = vec3(m[0].z, m[1].z, m[2].z);
+		var s2 = vec3(dot(axisX, axisX), dot(axisY, axisY), dot(axisZ, axisZ));
+		return ((n * (s2.yzx * s2.zxy)) * m.mat3()).normalize();
+	};
 	function __init__() {
 		relativePosition = input.position;
 		modelView = global.modelView;
@@ -51,7 +58,7 @@
 		depth = projectedPosition.z / projectedPosition.w;
 	};
 	function __init__vertex() {
-		transformedNormal = (input.normal * modelView.mat3()).normalize();
+		transformedNormal = transformNormal(input.normal, modelView);
 		worldDist = length(transformedPosition - camera.position) / camera.zFar;
 	};
 	function __init__fragment() {
@@ -62,9 +69,7 @@
 		depth = projectedPosition.z / projectedPosition.w;
 		specPower = specularPower;
 		specColor = specularColor * specularAmount;
-		ndcPosition -= camera.jitterOffsets.xy;
-		previousNdcPosition -= camera.jitterOffsets.zw;
-		pixelVelocity = (previousNdcPosition - ndcPosition) * vec2(0.5, -0.5);
+		pixelVelocity = ((previousNdcPosition - camera.jitterOffsets.zw) - (ndcPosition - camera.jitterOffsets.xy)) * vec2(0.5, -0.5);
 	};
 	function vertex() {
 		output.position = projectedPosition * vec4(1, camera.projFlip, 1, 1);
